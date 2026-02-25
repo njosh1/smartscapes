@@ -83,3 +83,68 @@ img[usemap] {
 .right {
   cursor: url('../images/arrowR.png'), e-resize;
 }
+
+#ai-challenge {
+  position: absolute;
+  top: 2vh;
+  right: 2vw;
+  width: min(340px, 90vw);
+  z-index: 5;
+  background: rgba(16, 22, 39, 0.9);
+  color: #f3f6ff;
+  border: 2px solid #a8bddf;
+  border-radius: 8px;
+  padding: 12px;
+  font-family: "Pixelify Sans", sans-serif;
+}
+
+#ai-challenge h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.4rem;
+}
+
+#ai-challenge p {
+  margin: 8px 0;
+  font-size: 1rem;
+}
+
+#ai-answer-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cdd8ed;
+  border-radius: 5px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.ai-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ai-actions button {
+  flex: 1;
+  border: 1px solid #8ea9d7;
+  background: #dbe8ff;
+  color: #1f2b42;
+  border-radius: 5px;
+  padding: 6px;
+  font-family: inherit;
+}
+
+#ai-feedback {
+  min-height: 22px;
+  color: #d4ffd3;
+}
+
+@media (max-width: 768px) {
+  #ai-challenge {
+    top: auto;
+    bottom: 20vh;
+    right: 3vw;
+    left: 3vw;
+    width: auto;
+  }
+}

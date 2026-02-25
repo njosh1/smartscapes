@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartScapes | CSCI 1301 Escape Room</title>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style/style.css') }}">
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow: auto;
+            background: radial-gradient(circle at 20% 20%, #1f3558 0%, #122036 45%, #0d1729 100%);
+            color: #f4f7ff;
+            font-family: "Pixelify Sans", sans-serif;
+        }
+
+        .layout {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .panel {
+            background: rgba(8, 18, 33, 0.84);
+            border: 2px solid #8ab4f8;
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        h1, h2, h3, p {
+            margin: 0;
+        }
+
+        .subtitle {
+            margin-top: 8px;
+            color: #d7e7ff;
+            line-height: 1.35;
+        }
+
+        .status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            color: #d7e7ff;
+        }
+
+        .locks {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(70px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .lock {
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 6px;
+            border: 1px solid #426b9f;
+            background: #132946;
+            color: #a7bfdc;
+        }
+
+        .lock.active {
+            border-color: #ffd56e;
+            background: #3a2d11;
+            color: #ffe7a8;
+        }
+
+        .lock.done {
+            border-color: #62d494;
+            background: #113227;
+            color: #c6f5dd;
+        }
+
+        #storyline {
+            margin-top: 8px;
+            line-height: 1.4;
+            color: #e6eeff;
+            min-height: 44px;
+        }
+
+        #question-box {
+            margin-top: 12px;
+            font-size: 1.15rem;
+            line-height: 1.35;
+            color: #f2f7ff;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        #answer {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 12px;
+            border: 1px solid #86abdb;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+            font-size: 1rem;
+            color: #10213a;
+        }
+
+        .actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: 1px solid #8ea9d7;
+            border-radius: 6px;
+            background: #dbe8ff;
+            color: #1f2b42;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        #feedback {
+            margin-top: 12px;
+            min-height: 22px;
+            line-height: 1.35;
+            color: #d4ffd3;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        #review-notes {
+            margin-top: 10px;
+            color: #d7e7ff;
+            line-height: 1.35;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        #next-step {
+            margin-top: 12px;
+            display: none;
+            color: #d4ffd3;
+            line-height: 1.35;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <main class="layout">
+        <section class="panel">
+            <h1>SmartScapes: UGA CSCI 1301 Review Escape</h1>
+            <p class="subtitle">
+                Story: You are trapped in the MLC lab before quiz hour. Unlock 4 console locks by solving CSCI 1301 review prompts on variables, control flow, functions, and lists.
+            </p>
+            <div class="status">
+                <span id="mission">Mission: Stabilize the exam simulation and unlock the exit.</span>
+                <span id="progress">Lock 1 of 4</span>
+            </div>
+            <div class="locks" id="locks"></div>
+        </section>
+
+        <section class="panel">
+            <h2 id="lock-title">Lock 1: Python Basics</h2>
+            <p id="storyline"></p>
+            <div id="question-box">Press "Generate Lock Question" to start.</div>
+            <input id="answer" type="text" placeholder="Type your answer here">
+            <div class="actions">
+                <button type="button" id="generate-btn">Generate Lock Question</button>
+                <button type="button" id="submit-btn">Submit Answer</button>
+                <button type="button" id="hint-btn">Get Hint</button>
+                <button type="button" id="reveal-btn">Show Answer (Test)</button>
+            </div>
+            <p id="feedback"></p>
+            <p id="review-notes"></p>
+            <p id="next-step"></p>
+        </section>
+    </main>
+
+    <script>
+        const roomPlan = [
+            {
+                title: "Lock 1: Python Basics",
+                scene: "csci1301_lock1",
+                topic: "variables, comments, input/output",
+                story: "Boot sequence failed. The first console asks for foundational Python syntax.",
+                reviewNote: "Review: comments, print(), variables, and data types are core CSCI 1301 quiz targets.",
+                baseHint: "Think about the exact Python keyword or symbol used in beginner programs."
+            },
+            {
+                title: "Lock 2: Control Flow",
+                scene: "csci1301_lock2",
+                topic: "if/elif/else and loops",
+                story: "A branching gate blocks the hallway. Choose the correct control keyword to route power.",
+                reviewNote: "Review: conditional logic and loop behavior are often tested with trace tables.",
+                baseHint: "Focus on which keyword handles decision branches."
+            },
+            {
+                title: "Lock 3: Functions",
+                scene: "csci1301_lock3",
+                topic: "function definitions, parameters, return values",
+                story: "The function vault requires a valid command to produce output and continue.",
+                reviewNote: "Review: know when to define with def and when to return vs print.",
+                baseHint: "Think about function structure: define, call, and send back values."
+            },
+            {
+                title: "Lock 4: Lists and Testing",
+                scene: "csci1301_lock4",
+                topic: "lists, indexing, len, and simple debugging",
+                story: "Final firewall online. Validate data-structure operations to unlock the exit.",
+                reviewNote: "Review: list methods, indexing, and len() are common exam review items.",
+                baseHint: "Use list fundamentals: append, index positions, and counting elements."
+            }
+        ];
+
+        const lockContainer = document.getElementById("locks");
+        const progressEl = document.getElementById("progress");
+        const lockTitleEl = document.getElementById("lock-title");
+        const storylineEl = document.getElementById("storyline");
+        const questionBoxEl = document.getElementById("question-box");
+        const answerEl = document.getElementById("answer");
+        const feedbackEl = document.getElementById("feedback");
+        const reviewNotesEl = document.getElementById("review-notes");
+        const nextStepEl = document.getElementById("next-step");
+        const generateBtn = document.getElementById("generate-btn");
+        const submitBtn = document.getElementById("submit-btn");
+        const hintBtn = document.getElementById("hint-btn");
+        const revealBtn = document.getElementById("reveal-btn");
+
+        let currentLock = 0;
+        let currentHint = "";
+
+        function getSessionId() {
+            let sessionId = localStorage.getItem("smartscapesSessionId");
+            if (!sessionId) {
+                sessionId = crypto.randomUUID();
+                localStorage.setItem("smartscapesSessionId", sessionId);
+            }
+            return sessionId;
+        }
+
+        function renderLocks() {
+            lockContainer.innerHTML = "";
+            roomPlan.forEach((step, idx) => {
+                const marker = document.createElement("div");
+                marker.className = "lock";
+                if (idx < currentLock) {
+                    marker.classList.add("done");
+                } else if (idx === currentLock) {
+                    marker.classList.add("active");
+                }
+                marker.textContent = `L${idx + 1}`;
+                lockContainer.appendChild(marker);
+            });
+        }
+
+        function updateScreen() {
+            renderLocks();
+            if (currentLock >= roomPlan.length) {
+                progressEl.textContent = "All locks cleared";
+                lockTitleEl.textContent = "Escape Successful";
+                storylineEl.textContent = "You escaped the SmartScapes simulation and completed a full CSCI 1301 review run.";
+                questionBoxEl.textContent = "Great work. You are ready for quiz and test practice.";
+                reviewNotesEl.textContent = "Tip: replay to generate different AI questions for spaced review.";
+                feedbackEl.textContent = "";
+                nextStepEl.style.display = "block";
+                nextStepEl.textContent = "Session complete. You can refresh to start a new run.";
+                answerEl.disabled = true;
+                generateBtn.disabled = true;
+                submitBtn.disabled = true;
+                hintBtn.disabled = true;
+                return;
+            }
+
+            const step = roomPlan[currentLock];
+            progressEl.textContent = `Lock ${currentLock + 1} of ${roomPlan.length}`;
+            lockTitleEl.textContent = step.title;
+            storylineEl.textContent = step.story;
+            reviewNotesEl.textContent = step.reviewNote;
+            questionBoxEl.textContent = "Press \"Generate Lock Question\" to start this lock.";
+            feedbackEl.textContent = "";
+            nextStepEl.style.display = "none";
+            answerEl.disabled = false;
+            answerEl.value = "";
+            answerEl.focus();
+            currentHint = "";
+        }
+
+        async function generateQuestion() {
+            if (currentLock >= roomPlan.length) {
+                return;
+            }
+            const step = roomPlan[currentLock];
+            feedbackEl.textContent = "Generating CSCI 1301 lock question...";
+            try {
+                const response = await fetch("/api/question", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: step.scene,
+                        context: `UGA CSCI 1301 exam review. Topic: ${step.topic}. ${step.story}`
+                    })
+                });
+                if (!response.ok) {
+                    throw new Error("Question request failed.");
+                }
+                const data = await response.json();
+                localStorage.setItem("smartscapesSessionId", data.session_id);
+                questionBoxEl.textContent = data.question;
+                currentHint = data.hint || "";
+                feedbackEl.textContent = "Question ready. Submit your answer to unlock this stage.";
+            } catch (error) {
+                feedbackEl.textContent = "Could not load question right now.";
+            }
+        }
+
+        async function submitAnswer() {
+            if (currentLock >= roomPlan.length) {
+                return;
+            }
+            const answer = answerEl.value.trim();
+            if (!answer) {
+                feedbackEl.textContent = "Enter an answer first.";
+                return;
+            }
+            const step = roomPlan[currentLock];
+            feedbackEl.textContent = "Checking answer...";
+            try {
+                const response = await fetch("/api/question/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: step.scene,
+                        answer: answer
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    feedbackEl.textContent = data.message || "Could not check answer.";
+                    return;
+                }
+                if (data.ok) {
+                    feedbackEl.textContent = "Correct. Lock opened.";
+                    currentLock += 1;
+                    if (currentLock < roomPlan.length) {
+                        nextStepEl.style.display = "block";
+                        nextStepEl.textContent = `Access granted. Proceeding to ${roomPlan[currentLock].title}.`;
+                    }
+                    updateScreen();
+                } else {
+                    currentHint = data.hint || currentHint;
+                    feedbackEl.textContent = data.message || "Incorrect. Try again.";
+                }
+            } catch (error) {
+                feedbackEl.textContent = "Could not verify answer right now.";
+            }
+        }
+
+        function showHint() {
+            if (currentLock >= roomPlan.length) {
+                return;
+            }
+            const step = roomPlan[currentLock];
+            const combinedHint = currentHint ? `${step.baseHint} AI hint: ${currentHint}` : step.baseHint;
+            feedbackEl.textContent = `Hint: ${combinedHint}`;
+        }
+
+        async function revealAnswer() {
+            if (currentLock >= roomPlan.length) {
+                return;
+            }
+            const step = roomPlan[currentLock];
+            try {
+                const response = await fetch("/api/question/reveal", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: step.scene
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.ok) {
+                    feedbackEl.textContent = data.message || "Generate a question first.";
+                    return;
+                }
+                feedbackEl.textContent = `Test Answer Key: ${data.answer}`;
+            } catch (error) {
+                feedbackEl.textContent = "Could not reveal answer right now.";
+            }
+        }
+
+        generateBtn.addEventListener("click", generateQuestion);
+        submitBtn.addEventListener("click", submitAnswer);
+        hintBtn.addEventListener("click", showHint);
+        revealBtn.addEventListener("click", revealAnswer);
+        answerEl.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                submitAnswer();
+            }
+        });
+
+        updateScreen();
+    </script>
+</body>
+</html>

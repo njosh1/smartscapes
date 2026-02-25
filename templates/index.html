@@ -131,11 +131,13 @@
         }
 
         function goTo1b() {
-            window.location.href = "{{ url_for('one_back')}}";
+            window.location.href = "{{ url_for('csci1301_escape')}}";
         }
 
         function about() {
-            let newSentences = ["This should be a project description!"];
+            let newSentences = ["SmartScapes is an AI-powered escape room for CSCI 1301 review.",
+                "Solve coding locks with hints to prepare for quizzes and tests."
+            ];
             addDialogue(newSentences);
         }
 

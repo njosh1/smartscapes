@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartScapes | {{ room_title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style/style.css') }}">
+    <style>
+        :root {
+            --ui-blue: #87b5ff;
+            --ui-bg: rgba(10, 18, 32, 0.86);
+            --ui-green: #c8ffd8;
+            --ui-warn: #ffd8a1;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #0c1423;
+        }
+
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .scene img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: saturate(1.02) contrast(1.03);
+        }
+
+        .vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.44) 100%);
+            pointer-events: none;
+        }
+
+        .hud {
+            position: absolute;
+            left: 16px;
+            top: 16px;
+            width: min(560px, 92vw);
+            background: var(--ui-bg);
+            border: 2px solid var(--ui-blue);
+            border-radius: 10px;
+            padding: 12px;
+            color: #f4f8ff;
+            z-index: 5;
+        }
+
+        .hud h1 {
+            margin: 0;
+            font-family: "Pixelify Sans", sans-serif;
+            font-size: 1.5rem;
+        }
+
+        .hud p {
+            margin: 8px 0 0 0;
+            line-height: 1.35;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        .progress {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .dot {
+            width: 26px;
+            height: 10px;
+            border-radius: 8px;
+            background: #274066;
+            border: 1px solid #45699c;
+        }
+
+        .dot.done {
+            background: #1f7244;
+            border-color: #5dd08f;
+        }
+
+        .dot.active {
+            background: #705722;
+            border-color: #e5b24e;
+        }
+
+        .challenge {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            width: min(520px, 94vw);
+            background: var(--ui-bg);
+            border: 2px solid var(--ui-blue);
+            border-radius: 10px;
+            padding: 12px;
+            color: #f3f8ff;
+            z-index: 6;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        .challenge h2 {
+            margin: 0;
+            font-family: "Pixelify Sans", sans-serif;
+            font-size: 1.35rem;
+        }
+
+        .progress-meta {
+            margin-top: 8px;
+            font-size: 0.92rem;
+            color: #d8e6ff;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        .progress-bar {
+            margin-top: 6px;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #1e3252;
+            border: 1px solid #4e6f9e;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #4da87a, #69d798);
+            transition: width 200ms ease;
+        }
+
+        .reset-wrap {
+            margin-top: 10px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .reset-btn {
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 999px;
+            background: rgba(10, 19, 33, 0.65);
+            color: #ffe2a4;
+            padding: 5px 11px;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        .reset-btn:hover {
+            background: rgba(22, 36, 58, 0.85);
+        }
+
+        .question {
+            margin-top: 8px;
+            min-height: 44px;
+            line-height: 1.35;
+        }
+
+        #answer {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: 1px solid #86abdb;
+            padding: 9px 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            color: #111f35;
+        }
+
+        .actions {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .actions button {
+            border: 1px solid #8ea9d7;
+            border-radius: 6px;
+            background: #dbe8ff;
+            color: #1f2b42;
+            padding: 7px 9px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            min-height: 20px;
+            color: var(--ui-green);
+        }
+
+        .feedback.warn {
+            color: var(--ui-warn);
+        }
+
+        .nav {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 11vw;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #ffffffcc;
+            font-family: "Pixelify Sans", sans-serif;
+            font-size: 1.2rem;
+            opacity: 0.22;
+            transition: opacity 160ms ease;
+        }
+
+        .nav:hover {
+            opacity: 0.92;
+        }
+
+        .nav.left {
+            left: 0;
+            background: linear-gradient(to right, rgba(6, 9, 15, 0.45), transparent);
+        }
+
+        .nav.right {
+            right: 0;
+            background: linear-gradient(to left, rgba(6, 9, 15, 0.45), transparent);
+        }
+
+        .nav.locked {
+            pointer-events: none;
+            opacity: 0.08;
+        }
+
+        .status-chip {
+            margin-top: 8px;
+            display: inline-block;
+            border: 1px solid #6ca987;
+            border-radius: 999px;
+            padding: 4px 8px;
+            background: #123127;
+            color: #d6f6e3;
+            font-size: 0.9rem;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+        }
+
+        .hotspot {
+            position: absolute;
+            z-index: 7;
+            border-radius: 10px;
+            border: 2px solid #87b5ff;
+            background: rgba(18, 37, 64, 0.62);
+            color: #e7f0ff;
+            font-family: "Atkinson Hyperlegible", sans-serif;
+            font-size: 0.9rem;
+            padding: 6px 8px;
+            cursor: pointer;
+            box-shadow: 0 0 0 0 rgba(121, 174, 255, 0.6);
+            animation: pulse 1.8s ease-out infinite;
+        }
+
+        .hotspot.locked {
+            cursor: not-allowed;
+            opacity: 0.55;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(121, 174, 255, 0.55);
+            }
+            100% {
+                box-shadow: 0 0 0 14px rgba(121, 174, 255, 0);
+            }
+        }
+
+        @media (max-width: 800px) {
+            .hud {
+                width: calc(100vw - 32px);
+            }
+
+            .challenge {
+                left: 16px;
+                right: 16px;
+                width: auto;
+            }
+
+            .nav {
+                width: 16vw;
+            }
+        }
+    </style>
+</head>
+<body>
+    <section class="scene">
+        <img src="{{ url_for('static', filename='images/' ~ room_image) }}" alt="{{ room_title }}">
+        <div class="vignette"></div>
+
+        <button id="object-hotspot" class="hotspot locked" type="button" aria-label="Interactive object"></button>
+
+        <aside class="hud">
+            <h1>{{ room_title }}</h1>
+            <p>{{ room_story }}</p>
+            <p id="travel-note">Travel cue: solve the room challenge to unlock movement forward.</p>
+            <div class="progress" id="progress-strip"></div>
+            <div class="progress-meta" id="progress-meta"></div>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <div class="reset-wrap">
+                <button id="reset-progress-btn" class="reset-btn" type="button">Reset Progress</button>
+            </div>
+            <div id="room-state" class="status-chip" style="display:none;">Room solved. Passage unlocked.</div>
+        </aside>
+
+        <aside class="challenge">
+            <h2>CSCI 1301 Lock</h2>
+            <div id="question-box" class="question">Loading room challenge...</div>
+            <input id="answer" type="text" placeholder="Type your answer">
+            <div class="actions">
+                <button id="submit-btn" type="button">Submit</button>
+                <button id="hint-btn" type="button">Hint</button>
+                <button id="reveal-btn" type="button">Show Answer (Test)</button>
+            </div>
+            <div id="feedback" class="feedback"></div>
+        </aside>
+    </section>
+
+    <script>
+        const roomId = {{ room_id }};
+        const totalRooms = {{ total_rooms }};
+        const roomScene = {{ room_scene|tojson }};
+        const roomTopic = {{ room_topic|tojson }};
+        const roomStory = {{ room_story|tojson }};
+        const roomBaseHint = {{ room_base_hint|tojson }};
+        const runToken = {{ run_token|tojson }};
+        const nextRoomUrl = {{ (next_room_url if next_room_url else '')|tojson }};
+        const isFinalRoom = roomId === totalRooms;
+
+        const progressMetaEl = document.getElementById("progress-meta");
+        const progressFillEl = document.getElementById("progress-fill");
+        const hotspotEl = document.getElementById("object-hotspot");
+        const roomStateEl = document.getElementById("room-state");
+        const questionBoxEl = document.getElementById("question-box");
+        const feedbackEl = document.getElementById("feedback");
+        const answerEl = document.getElementById("answer");
+        const progressStripEl = document.getElementById("progress-strip");
+
+        let currentHint = "";
+
+        function solvedKey(id) {
+            return `smartscapes_room_${id}_solved`;
+        }
+
+        function roomSolved(id) {
+            return localStorage.getItem(solvedKey(id)) === "true";
+        }
+
+        function markSolved(id) {
+            localStorage.setItem(solvedKey(id), "true");
+        }
+
+        function clearProgress() {
+            for (let i = 1; i <= totalRooms; i++) {
+                localStorage.removeItem(solvedKey(i));
+            }
+            localStorage.removeItem("smartscapesSessionId");
+        }
+
+        function startFreshRunIfRequested() {
+            if (roomId !== 1 || !runToken) {
+                return;
+            }
+            clearProgress();
+            localStorage.setItem("smartscapesCurrentRun", runToken);
+        }
+
+        function getSessionId() {
+            let sessionId = localStorage.getItem("smartscapesSessionId");
+            if (!sessionId) {
+                sessionId = crypto.randomUUID();
+                localStorage.setItem("smartscapesSessionId", sessionId);
+            }
+            return sessionId;
+        }
+
+        function ensureSequentialProgress() {
+            for (let i = 1; i < roomId; i++) {
+                if (!roomSolved(i)) {
+                    window.location.href = `/csci1301_escape/room/${i}`;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function renderProgress() {
+            progressStripEl.innerHTML = "";
+            let solved = 0;
+            for (let i = 1; i <= totalRooms; i++) {
+                const dot = document.createElement("div");
+                dot.className = "dot";
+                if (roomSolved(i)) {
+                    dot.classList.add("done");
+                    solved += 1;
+                } else if (i === roomId) {
+                    dot.classList.add("active");
+                }
+                progressStripEl.appendChild(dot);
+            }
+            const percent = Math.round((solved / totalRooms) * 100);
+            progressMetaEl.textContent = `Progress: ${solved}/${totalRooms} rooms cleared (${percent}%)`;
+            progressFillEl.style.width = `${percent}%`;
+        }
+
+        function hotspotConfigForRoom() {
+            const map = {
+                1: { top: "61%", left: "64%", text: "Inspect Terminal" },
+                2: { top: "56%", left: "75%", text: "Unlock Corridor Door" },
+                3: { top: "52%", left: "58%", text: "Open Function Vault" },
+                4: { top: "63%", left: "70%", text: "Activate Exit Panel" }
+            };
+            return map[roomId] || { top: "60%", left: "70%", text: "Interact" };
+        }
+
+        function setupHotspot() {
+            const cfg = hotspotConfigForRoom();
+            hotspotEl.style.top = cfg.top;
+            hotspotEl.style.left = cfg.left;
+            hotspotEl.textContent = cfg.text;
+            hotspotEl.addEventListener("click", () => {
+                if (hotspotEl.classList.contains("locked")) {
+                    feedbackEl.classList.add("warn");
+                    feedbackEl.textContent = "Solve this room challenge first.";
+                    return;
+                }
+                if (nextRoomUrl) {
+                    window.location.href = nextRoomUrl;
+                } else {
+                    feedbackEl.classList.remove("warn");
+                    feedbackEl.textContent = "You escaped all rooms. Demo complete.";
+                }
+            });
+        }
+
+        function unlockForwardMovement() {
+            roomStateEl.style.display = "inline-block";
+            hotspotEl.classList.remove("locked");
+            hotspotEl.textContent = nextRoomUrl ? "Proceed to Next Room" : "Exit Sequence Complete";
+            questionBoxEl.textContent = nextRoomUrl
+                ? "Room solved. Click the highlighted object to move on."
+                : "All 4 rooms solved. Escape completed.";
+        }
+
+        async function generateQuestion() {
+            feedbackEl.classList.remove("warn");
+            feedbackEl.textContent = "Generating room challenge...";
+            try {
+                const response = await fetch("/api/question", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: roomScene,
+                        context: `UGA CSCI 1301 room ${roomId}. Topic: ${roomTopic}. Story: ${roomStory}`
+                    })
+                });
+                if (!response.ok) {
+                    throw new Error("request failed");
+                }
+                const data = await response.json();
+                questionBoxEl.textContent = data.question;
+                currentHint = data.hint || "";
+                feedbackEl.textContent = "Question ready. Solve it to unlock the object interaction.";
+            } catch (error) {
+                feedbackEl.classList.add("warn");
+                feedbackEl.textContent = "Could not load a question right now.";
+            }
+        }
+
+        async function submitAnswer() {
+            const answer = answerEl.value.trim();
+            if (!answer) {
+                feedbackEl.classList.add("warn");
+                feedbackEl.textContent = "Enter an answer first.";
+                return;
+            }
+            feedbackEl.classList.remove("warn");
+            feedbackEl.textContent = "Checking answer...";
+            try {
+                const response = await fetch("/api/question/check", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: roomScene,
+                        answer: answer
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    feedbackEl.classList.add("warn");
+                    feedbackEl.textContent = data.message || "Unable to validate answer.";
+                    return;
+                }
+
+                if (data.ok) {
+                    markSolved(roomId);
+                    renderProgress();
+                    unlockForwardMovement();
+                    feedbackEl.classList.remove("warn");
+                    feedbackEl.textContent = isFinalRoom
+                        ? "Correct. Final door unlocked. You escaped SmartScapes."
+                        : "Correct. Room cleared. Move right to the next room.";
+                    answerEl.value = "";
+                } else {
+                    currentHint = data.hint || currentHint;
+                    feedbackEl.classList.add("warn");
+                    feedbackEl.textContent = data.message || "Not correct yet.";
+                }
+            } catch (error) {
+                feedbackEl.classList.add("warn");
+                feedbackEl.textContent = "Could not verify answer right now.";
+            }
+        }
+
+        function showHint() {
+            const combinedHint = currentHint
+                ? `${roomBaseHint} AI hint: ${currentHint}`
+                : roomBaseHint;
+            feedbackEl.classList.remove("warn");
+            feedbackEl.textContent = `Hint: ${combinedHint}`;
+        }
+
+        async function revealAnswer() {
+            try {
+                const response = await fetch("/api/question/reveal", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: getSessionId(),
+                        scene: roomScene
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.ok) {
+                    feedbackEl.classList.add("warn");
+                    feedbackEl.textContent = data.message || "Generate a question first.";
+                    return;
+                }
+                feedbackEl.classList.remove("warn");
+                feedbackEl.textContent = `Test Answer Key: ${data.answer}`;
+            } catch (error) {
+                feedbackEl.classList.add("warn");
+                feedbackEl.textContent = "Could not reveal answer right now.";
+            }
+        }
+
+        document.getElementById("submit-btn").addEventListener("click", submitAnswer);
+        document.getElementById("hint-btn").addEventListener("click", showHint);
+        document.getElementById("reveal-btn").addEventListener("click", revealAnswer);
+        document.getElementById("reset-progress-btn").addEventListener("click", () => {
+            const confirmed = window.confirm("Reset all room progress and restart from Room 1?");
+            if (!confirmed) {
+                return;
+            }
+            clearProgress();
+            window.location.href = "/csci1301_escape/room/1";
+        });
+        answerEl.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                submitAnswer();
+            }
+        });
+
+        startFreshRunIfRequested();
+
+        if (ensureSequentialProgress()) {
+            setupHotspot();
+            renderProgress();
+            if (roomSolved(roomId)) {
+                unlockForwardMovement();
+                feedbackEl.textContent = "This room is already solved. Click the highlighted object to continue.";
+            } else {
+                generateQuestion();
+            }
+        }
+    </script>
+</body>
+</html>

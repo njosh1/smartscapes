@@ -105,3 +105,112 @@ function addDialogue(arrayOfSentencesToAdd) {
         handleTextbox();
     }
 }
+
+function getSceneFromPath() {
+    const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
+    return path || "home";
+}
+
+function initAiChallengeWidget() {
+    if (window.location.pathname === "/") {
+        return;
+    }
+
+    const wrapper = document.createElement("section");
+    wrapper.id = "ai-challenge";
+    wrapper.innerHTML = `
+        <h3>AI Challenge</h3>
+        <p id="ai-question-text">Need a custom puzzle for this room?</p>
+        <input id="ai-answer-input" type="text" placeholder="Type your answer">
+        <div class="ai-actions">
+            <button id="ai-get-question" class="pointer" type="button">Get Question</button>
+            <button id="ai-submit-answer" class="pointer" type="button">Check Answer</button>
+        </div>
+        <p id="ai-feedback"></p>
+    `;
+    document.body.appendChild(wrapper);
+
+    const questionEl = document.getElementById("ai-question-text");
+    const answerEl = document.getElementById("ai-answer-input");
+    const feedbackEl = document.getElementById("ai-feedback");
+    const getQuestionBtn = document.getElementById("ai-get-question");
+    const submitAnswerBtn = document.getElementById("ai-submit-answer");
+
+    const fetchSessionId = () => {
+        let sessionId = localStorage.getItem("smartscapesSessionId");
+        if (!sessionId) {
+            sessionId = crypto.randomUUID();
+            localStorage.setItem("smartscapesSessionId", sessionId);
+        }
+        return sessionId;
+    };
+
+    const fetchQuestion = async () => {
+        feedbackEl.textContent = "Generating puzzle...";
+        try {
+            const response = await fetch("/api/question", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    session_id: fetchSessionId(),
+                    scene: getSceneFromPath(),
+                    context: "This is an escape room puzzle scene."
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Question request failed.");
+            }
+
+            const data = await response.json();
+            localStorage.setItem("smartscapesSessionId", data.session_id);
+            questionEl.textContent = data.question;
+            feedbackEl.textContent = data.hint ? `Hint: ${data.hint}` : "Question ready.";
+            answerEl.focus();
+        } catch (error) {
+            feedbackEl.textContent = "Could not load a puzzle right now.";
+        }
+    };
+
+    const checkAnswer = async () => {
+        const answer = answerEl.value.trim();
+        if (!answer) {
+            feedbackEl.textContent = "Enter an answer first.";
+            return;
+        }
+
+        feedbackEl.textContent = "Checking answer...";
+        try {
+            const response = await fetch("/api/question/check", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    session_id: fetchSessionId(),
+                    scene: getSceneFromPath(),
+                    answer: answer
+                })
+            });
+            const data = await response.json();
+            feedbackEl.textContent = data.message || "Checked.";
+
+            if (data.ok) {
+                answerEl.value = "";
+                addDialogue(["The AI system accepted your answer. Confidence restored."]);
+            } else if (data.hint) {
+                addDialogue([`Hint: ${data.hint}`]);
+            }
+        } catch (error) {
+            feedbackEl.textContent = "Could not verify answer right now.";
+        }
+    };
+
+    getQuestionBtn.addEventListener("click", fetchQuestion);
+    submitAnswerBtn.addEventListener("click", checkAnswer);
+    answerEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            checkAnswer();
+        }
+    });
+}
+
+window.addEventListener("load", initAiChallengeWidget);
